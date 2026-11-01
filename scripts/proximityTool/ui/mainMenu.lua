@@ -48,6 +48,7 @@ local screenSize = uiUtils.getScaledScreenSize()
 local elementRelPos = util.vector2(config.data.ui.positionInMenu.x / 100, config.data.ui.positionInMenu.y / 100)
 
 this.hiddenGroupElement = {
+    name = uniqueId.getTemp(),
     userData = {
         groupName = commonData.hiddenGroupId,
     },
@@ -1203,9 +1204,11 @@ function this.update(params)
                         end
 
                         if alpha1 <= halfAlpha and alpha2 <= halfAlpha then
-                            parent.content.__nameIndex[element.name], parent.content.__nameIndex[elem2.name] =
-                                parent.content.__nameIndex[elem2.name], parent.content.__nameIndex[element.name]
-                            parent.content[index], parent.content[i] = element, elem2
+                            local elementIndex = parent.content:indexOf(element)
+                            parent.content[element.name] = nil
+                            parent.content:insert(math.max(1, index), element)
+                            parent.content[elem2.name] = nil
+                            parent.content:insert(math.max(1, elementIndex), elem2)
                             doUpdate = true
                             doLayoutUpdate = true
                         end
@@ -1408,36 +1411,36 @@ function this.update(params)
 
             local function process()
                 for i, groupData in ipairs(this.markerElementsData.content) do
-                local group = tableLib.copy(groupData)
-                group.content = ui.content{}
+                    local group = tableLib.copy(groupData)
+                    group.content = ui.content{}
 
-                if availableHeight >= (group.userData.height - config.data.ui.fontSize) then
-                    for _, elem in ipairs(groupData.content) do
-                        group.content:add(tableLib.copy(elem))
-                    end
+                    if availableHeight >= (group.userData.height - config.data.ui.fontSize) then
+                        for _, elem in ipairs(groupData.content) do
+                            group.content:add(tableLib.copy(elem))
+                        end
 
-                    availableHeight = availableHeight - group.userData.height
-                else
-                    return
-                end
-
-                local content = ui.content{}
-                group.content[2].content = content
-
-                mainFlex.content:add(group)
-
-                for i, elem in ipairs(groupData.content[2].content) do
-                    if availableHeight >= elem.userData.height then
-                        content:add(elem)
-                        availableHeight = availableHeight - elem.userData.height
+                        availableHeight = availableHeight - group.userData.height
                     else
                         return
                     end
-                end
-                if availableHeight <= 0 then return end
-            end
 
-            this.element.layout.userData.contentHeight = math.max(0, maxHeight - availableHeight)
+                    local content = ui.content{}
+                    group.content[2].content = content
+
+                    mainFlex.content:add(group)
+
+                    for i, elem in ipairs(groupData.content[2].content) do
+                        if availableHeight >= elem.userData.height then
+                            content:add(elem)
+                            availableHeight = availableHeight - elem.userData.height
+                        else
+                            return
+                        end
+                    end
+                    if availableHeight <= 0 then return end
+                end
+
+                this.element.layout.userData.contentHeight = math.max(0, maxHeight - availableHeight)
             end
 
             process()
