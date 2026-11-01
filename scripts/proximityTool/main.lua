@@ -1,6 +1,7 @@
 local async = require('openmw.async')
 local types = require('openmw.types')
 local world = require('openmw.world')
+local core = require("openmw.core")
 
 local supportedObjectTypes = require("scripts.proximityTool.supportedObjectTypes")
 
@@ -10,7 +11,7 @@ local function onObjectActiveGlobal(object)
         if not object:hasScript("scripts/proximityTool/objectLocal.lua") then
 
             world.players[1]:sendEvent("proximityTool:addActiveObject", object)
-            object:addScript("scripts/proximityTool/objectLocal.lua")
+            object:addScript("scripts/proximityTool/objectLocal.lua", {tm = core.getRealTime()})
 
         end
     end
@@ -43,8 +44,8 @@ end
 
 return {
     engineHandlers = {
-        onObjectActive = async:callback(onObjectActiveGlobal),
-        onItemActive = async:callback(onObjectActiveGlobal),
+        onObjectActive = onObjectActiveGlobal,
+        onItemActive = onObjectActiveGlobal,
     },
     eventHandlers = {
         ["proximityTool:objectInactive"] = objectInactive,
