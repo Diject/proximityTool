@@ -1205,12 +1205,14 @@ function this.update(params)
 
                         if alpha1 <= halfAlpha and alpha2 <= halfAlpha then
                             local elementIndex = parent.content:indexOf(element)
-                            parent.content[element.name] = nil
-                            parent.content:insert(math.max(1, index), element)
-                            parent.content[elem2.name] = nil
-                            parent.content:insert(math.max(1, elementIndex), elem2)
-                            doUpdate = true
-                            doLayoutUpdate = true
+                            if elementIndex and index then
+                                parent.content[element.name] = nil
+                                parent.content:insert(math.max(1, index), element)
+                                parent.content[elem2.name] = nil
+                                parent.content:insert(math.max(1, elementIndex), elem2)
+                                doUpdate = true
+                                doLayoutUpdate = true
+                            end
                         end
 
                         return
