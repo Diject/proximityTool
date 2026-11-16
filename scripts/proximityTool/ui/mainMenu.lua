@@ -37,13 +37,13 @@ local addInterval = require("scripts.proximityTool.ui.interval")
 
 local l10n = core.l10n(commonData.l10nKey)
 
+local isInsertMethodFixed = core.API_REVISION >= 166
+
 local ellipsis = l10n("ellipsis")
 local ellipsisLen = (utf8.len(ellipsis) or string.len(ellipsis)) / 2
 
 
 local this = {}
-
-local screenSize = uiUtils.getScaledScreenSize()
 
 local elementRelPos = util.vector2(config.data.ui.positionInMenu.x / 100, config.data.ui.positionInMenu.y / 100)
 
@@ -1206,10 +1206,21 @@ function this.update(params)
                         if alpha1 <= halfAlpha and alpha2 <= halfAlpha then
                             local elementIndex = parent.content:indexOf(element)
                             if elementIndex and index then
-                                parent.content[element.name] = nil
-                                parent.content:insert(math.max(1, index), element)
-                                parent.content[elem2.name] = nil
-                                parent.content:insert(math.max(1, elementIndex), elem2)
+                                if isInsertMethodFixed then
+                                    uiUtils.removeFromContent(parent.content, element.name)
+                                    uiUtils.removeFromContent(parent.content, elem2.name)
+                                    if elementIndex > index then
+                                        parent.content:insert(math.max(1, index), element)
+                                        parent.content:insert(math.max(1, elementIndex), elem2)
+                                    else
+                                        parent.content:insert(math.max(1, elementIndex), elem2)
+                                        parent.content:insert(math.max(1, index), element)
+                                    end
+                                else
+                                    parent.content.__nameIndex[element.name], parent.content.__nameIndex[elem2.name] =
+                                        parent.content.__nameIndex[elem2.name], parent.content.__nameIndex[element.name]
+                                    parent.content[index], parent.content[i] = element, elem2
+                                end
                                 doUpdate = true
                                 doLayoutUpdate = true
                             end

@@ -27,6 +27,14 @@ function this.clearContent(content)
 end
 
 
+function this.getFromContent(content, index)
+    local ss, res = pcall(function ()
+        return content[index]
+    end)
+    return ss and res or nil
+end
+
+
 function this.isExistsInContent(content, index)
     return this.getFromContent(content, index) ~= nil
 end
