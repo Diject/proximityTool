@@ -26,6 +26,7 @@ local this = {}
 ---@field lastTrackedObject any
 ---@field trackAllTypes boolean
 ---@field hidden boolean
+---@field unlisted boolean
 ---@field id string
 ---@field isValid boolean
 
@@ -266,6 +267,19 @@ function activeMarker:calcHiddenFlag()
     return res
 end
 
+function activeMarker:calcUnlistedFlag()
+    local res = false
+    for _, rec in pairs(self.markers) do
+        if rec.marker.unlisted then
+            res = true
+            break;
+        end
+    end
+
+    self.unlisted = res
+    return res
+end
+
 function activeMarker:update()
     local foundValid = false
     for id, data in pairs(self.markers) do
@@ -298,6 +312,7 @@ function activeMarker:update()
         self.priority = self:calcPriorityValue()
         self.alpha = self:calcAlphaValue()
         self.hidden = self:calcHiddenFlag()
+        self.unlisted = self:calcUnlistedFlag()
         self.isValid = true
     else
         self.isValid = false
@@ -419,6 +434,7 @@ function this.register(params)
         marker.type = activeMarkerData.type or 0
 
         marker.hidden = record.hidden or false
+        marker.unlisted = params.unlisted or false
 
         if params.objectIds then
             activeObjects.registerGroup(markerId, params.objectIds)
@@ -445,6 +461,7 @@ function this.register(params)
     marker.alpha = marker:calcAlphaValue()
 
     marker.hidden = marker:calcHiddenFlag()
+    marker.unlisted = marker:calcUnlistedFlag()
 
     marker.trackAllTypes = marker.topMarker.record.options and marker.topMarker.record.options.trackAllTypesTogether or false
 

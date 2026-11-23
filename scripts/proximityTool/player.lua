@@ -70,6 +70,7 @@ local settingStorage = storage.playerSection(common.settingStorageId)
 ---@field objects any[]?
 ---@field objectIds string[]?
 ---@field itemId string?
+---@field unlisted boolean?
 ---@field temporary boolean? if true, this marker will not be saved to the save file
 ---@field shortTerm boolean? if true, this marker will be deleted after the cell has changed
 ---@field userData table?

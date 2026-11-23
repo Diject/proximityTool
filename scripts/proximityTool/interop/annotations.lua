@@ -10,6 +10,7 @@
 ---@field userData table? data that can be later retrieved in callbacks. Must be serializable
 ---@field temporary boolean? if true, the marker will not be saved to game save files
 ---@field shortTerm boolean? if true, the marker will be removed when changing location
+---@field unlisted boolean? if true, the marker will not be listed in the proximity tool's marker list
 
 ---@class proximityTool.marker.cellData
 ---@field id string? cell id
