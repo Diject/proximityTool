@@ -635,7 +635,7 @@ end
 return {
     interfaceName = "proximityTool",
     interface = {
-        version = 3,
+        version = 4,
         addMarker = addMarker,
         addRecord = addRecord,
         addHUDM = addHUDMarker,
