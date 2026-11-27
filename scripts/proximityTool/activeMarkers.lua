@@ -20,6 +20,7 @@ local this = {}
 ---@field markerId string?
 ---@field markers table<string, proximityTool.activeMarkerData> by marker id
 ---@field topMarker proximityTool.activeMarkerData?
+---@field topId string?
 ---@field topIconMarker proximityTool.activeMarkerData?
 ---@field groupName string
 ---@field nextUpdate number
@@ -70,18 +71,22 @@ activeMarker.__index = activeMarker
 
 ---@return proximityTool.activeMarkerData? topRecord
 ---@return proximityTool.activeMarkerData? topRecordWithIcon
+---@return string? markerId
 function activeMarker:getTopPriorityRecord()
     local topRecord
     local topIconRecord
+    local topId
     for markerId, data in pairs(self.markers) do
         if not topRecord or topRecord.record.priority < data.record.priority then
             topRecord = data
+            topId = markerId
         end
         if data.record.icon and (not topIconRecord or topIconRecord.record.priority < data.record.priority) then
             topRecord = data
+            topId = markerId
         end
     end
-    return topRecord, topIconRecord
+    return topRecord, topIconRecord, topId
 end
 
 ---@param eventName string
@@ -123,6 +128,11 @@ function activeMarker:getClosestPos()
         ---@type proximityTool.activeMarkerData?
         local topMarkerRecord = self.topMarker
         if not topMarkerRecord then return end
+
+        if topMarkerRecord.marker.invalid or topMarkerRecord.record.invalid then
+            self:removeRecord(self.topId)
+            return
+        end
 
         for _, markerRecord in pairs(self.markers) do
 
@@ -219,6 +229,21 @@ function activeMarker:getDistancesToPlayer()
     return distance3D, distance2D, zDistance, targetObj
 end
 
+---@return number? distance3D
+---@return number? zDistance negative if player is below the marker, positive if above
+---@return number? targetObj
+---@return any? targetObject
+function activeMarker:getDistancesToPlayerSimple()
+    local targetPos, targetObj = self:getClosestPos()
+    if not targetPos then return end
+    local playerPos = player.position
+
+    local distance3D = (playerPos - targetPos):length()
+    local zDistance = playerPos.z - targetPos.z
+
+    return distance3D, zDistance, targetObj
+end
+
 ---@return number
 function activeMarker:calcProximityValue()
     local res = -1
@@ -307,7 +332,7 @@ function activeMarker:update()
     end
 
     if foundValid then
-        self.topMarker, self.topIconMarker = self:getTopPriorityRecord()
+        self.topMarker, self.topIconMarker, self.topId = self:getTopPriorityRecord()
         self.proximity = self:calcProximityValue()
         self.priority = self:calcPriorityValue()
         self.alpha = self:calcAlphaValue()
@@ -452,7 +477,7 @@ function this.register(params)
     marker.isValid = true
 
     ---@type proximityTool.activeMarkerData?
-    marker.topMarker, marker.topIconMarker = marker:getTopPriorityRecord()
+    marker.topMarker, marker.topIconMarker, marker.topId = marker:getTopPriorityRecord()
     ---@type number
     marker.proximity = marker:calcProximityValue()
     ---@type number

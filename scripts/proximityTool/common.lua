@@ -42,6 +42,10 @@ this.defaultColor = util.color.rgb(this.defaultColorData[1], this.defaultColorDa
 
 this.qgDoorIconPath = "textures/icons/quest_guider/toDoorIcon.dds"
 this.qgMapMarkerIconPath = "textures/icons/quest_guider/mapMarker.dds"
+this.qgMapMarkerUpIconPath = "textures/icons/quest_guider/mapMarkerUp.dds"
+this.qgMapMarkerDownIconPath = "textures/icons/quest_guider/mapMarkerDown.dds"
+this.qgGiverIconPath = "textures/icons/quest_guider/exclamationMark.dds"
+this.qgMapGiverIconPath = "textures/icons/quest_guider/exclamationMarkM.dds"
 this.qgMapMarkerDoorIconPath = "textures/icons/quest_guider/mapMarker.dds"
 
 return this

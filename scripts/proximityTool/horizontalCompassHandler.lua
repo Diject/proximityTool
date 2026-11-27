@@ -1,6 +1,7 @@
 local I = require("openmw.interfaces")
 local async = require("openmw.async")
 local util = require("openmw.util")
+local self = require("openmw.self")
 
 local realTimer = require("scripts.proximityTool.realTimer")
 local config = require("scripts.proximityTool.config")
@@ -39,6 +40,19 @@ async:newUnsavableSimulationTimer(0.1, function ()
 end)
 
 
+local function getTexturePath(params, zDistance)
+    if not params.textureB_ then return params.texture end
+
+    if zDistance > 200 then
+        return params.textureD_
+    elseif zDistance < -200 then
+        return params.textureU_
+    else
+        return params.textureB_
+    end
+end
+
+
 ---@param activeMarker proximityTool.activeMarker
 function this.registerMarker(activeMarker)
     if not interface then return end
@@ -52,7 +66,9 @@ function this.registerMarker(activeMarker)
 
     local mId = activeMarker.id
     local rec = topRecord.record
-    local icon = topRecord.record.icon
+    local icon = rec.icon
+    local iconUp = rec.iconU ---@diagnostic disable-line: undefined-field
+    local iconDown = rec.iconD ---@diagnostic disable-line: undefined-field
     local distance, distance2D, heightDiff, obj = activeMarker:getDistancesToPlayer()
 
     if this.markers[mId] then
@@ -64,21 +80,26 @@ function this.registerMarker(activeMarker)
     end
 
     local propSize
-    if topRecord.record and topRecord.record.iconRatio then
-        local ratio = topRecord.record.iconRatio
+    if rec and rec.iconRatio then
+        local ratio = rec.iconRatio
         if ratio == 0 then ratio = 0.1 end
-        propSize = util.vector2(1 / ratio, 1)
+        propSize = util.vector2(0.9 / ratio, 0.9)
     end
 
     local iconColor
     -- override icon for quest guider markers
-    if not icon and topRecord.record and topRecord.record.userData and topRecord.record.userData.type == "tracking" then
+    if not icon and rec and rec.userData and rec.userData.type == "tracking" then
         icon = commonData.qgMapMarkerIconPath
+        iconUp = commonData.qgMapMarkerUpIconPath
+        iconDown = commonData.qgMapMarkerDownIconPath
         iconColor = rec.nameColor and util.color.rgb(rec.nameColor[1] or 1, rec.nameColor[2] or 1, rec.nameColor[3] or 1) or nil
         propSize = nil
     elseif icon == commonData.qgDoorIconPath then
         icon = commonData.qgMapMarkerDoorIconPath
         iconColor = rec.nameColor and util.color.rgb(rec.nameColor[1] or 1, rec.nameColor[2] or 1, rec.nameColor[3] or 1) or nil
+        propSize = nil
+    elseif icon == commonData.qgGiverIconPath then
+        icon = commonData.qgMapGiverIconPath
         propSize = nil
     end
 
@@ -92,16 +113,28 @@ function this.registerMarker(activeMarker)
     ---@type HorizontalCompass.Markers.createMarker.params
     local params = {
         texture = icon,
-        propSize = propSize,
+        propSize = propSize or util.vector2(0.9, 0.9),
         object = obj,
         color = iconColor,
         name = topRecord.name,
+        alpha = rec.alpha,
+        bottom = (rec.priority or 0) < -1000 or nil,
+        priority = activeMarker.priority,
+        textureB_ = iconUp and iconDown and icon or nil,
+        textureU_ = iconUp,
+        textureD_ = iconDown,
+        topRecord_ = rec,
+        activeMarker_ = activeMarker
     }
+    if iconUp then
+        params.texture = getTexturePath(params, heightDiff)
+    end
+
     local markerId = interface.createMarker(params)
 
     local hide = (distance > activeMarker.proximity) or (activeMarker.alpha <= 0) or activeMarker.hidden
     if hide then
-        interface.updateMarkerAlpha(markerId, 0) ---@diagnostic disable-line: param-type-mismatch
+        interface.updateMarkerAlpha(markerId, 0, true) ---@diagnostic disable-line: param-type-mismatch
     end
 
     this.markers[mId] = params
@@ -130,22 +163,41 @@ function this.update()
     local removed = {}
 
     local function processMarker(activeMarkerId, markerParams)
-        local activeMarker = activeMarkers.get(activeMarkerId)
+        local activeMarker = markerParams.activeMarker_ or activeMarkers.get(activeMarkerId)
         if not activeMarker or not activeMarker.isValid or not activeMarker.topMarker then
             table.insert(removed, activeMarkerId)
             return
         end
 
-        local distance, distance2D, heightDiff, obj = activeMarker:getDistancesToPlayer()
-        if not obj or not obj:isValid() then
+        local distance, zDistance, obj = activeMarker:getDistancesToPlayerSimple()
+        if not distance then
             table.insert(removed, activeMarkerId)
             return
         end
 
-        markerParams.object = obj
+        if activeMarker.topMarker.record ~= markerParams.topRecord_ then
+            this.unregisterMarker(activeMarkerId)
+            this.registerMarker(activeMarker)
+            return
+        end
+
+        if obj then
+            markerParams.object = obj
+        end
 
         local hide = (distance > activeMarker.proximity) or (activeMarker.alpha <= 0) or activeMarker.hidden
-        interface.updateMarkerAlpha(markerParams.id or "", hide and 0 or 1)
+        local alpha = hide and 0 or activeMarker.alpha
+        if activeMarker.lastHorCmpAlpha ~= alpha then
+            interface.updateMarkerAlpha(markerParams.id or "", alpha)
+            activeMarker.lastHorCmpAlpha = alpha ---@diagnostic disable-line: inject-field
+        end
+        if distance < 4096 then
+            local texture = getTexturePath(markerParams, zDistance)
+            if activeMarker.lastHorCmpTexture ~= texture then
+                interface.updateMarkerTexture(markerParams.id or "", texture)
+                activeMarker.lastHorCmpTexture = texture ---@diagnostic disable-line: inject-field
+            end
+        end
     end
 
     for activeMarkerId, markerParams in pairs(this.markers) do
